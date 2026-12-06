@@ -1,0 +1,54 @@
+{
+  "policy_version": "2026.11.01",
+  "default_timezone": "UTC",
+  "count_conversion": {
+    "ne_to_tex_factor": 590.5,
+    "nm_to_tex_factor": 1000.0,
+    "denier_to_tex_divisor": 9.0,
+    "max_reasonable_tex": 2500.0,
+    "min_reasonable_tex": 1.0
+  },
+  "blend_rewrite": {
+    "beam_width": 6,
+    "max_edit_cost": 2.4,
+    "ratio_sum_tolerance": 1.5,
+    "strict_ratio_max_sum": 105.0,
+    "strict_ratio_min_sum": 95.0,
+    "unknown_token_penalty": 0.85
+  },
+  "vocab_cache": {
+    "max_entries": 256,
+    "enforce_wal_data_version": true
+  },
+  "azo_compliance": {
+    "default_reference_utc": "2026-06-15T08:00:00+00:00",
+    "severity_rank": {
+      "HARD_BLOCK": 100,
+      "QUARANTINE": 70,
+      "ALLOW_OVERRIDE": 60,
+      "WARN": 30
+    },
+    "hard_block_non_overridable": true,
+    "min_colorfastness_grade": 3.5
+  },
+  "intent_calibration": {
+    "temperature": 1.35,
+    "min_confidence": 0.56,
+    "min_margin": 0.12,
+    "max_normalized_entropy": 0.82,
+    "ece_bins": 10,
+    "feature_weights": {
+      "count_match": 1.45,
+      "blend_valid": 1.25,
+      "vocab_coverage": 1.15,
+      "edit_penalty": -0.65,
+      "compliance_penalty": -1.80
+    }
+  },
+  "gray_switch": {
+    "min_gray_pct": 0,
+    "max_gray_pct": 100,
+    "default_gray_pct": 20,
+    "require_canary_before_full_promote": true
+  }
+}

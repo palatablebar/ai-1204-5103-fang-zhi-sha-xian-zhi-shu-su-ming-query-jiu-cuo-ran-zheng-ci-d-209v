@@ -1,0 +1,46 @@
+{
+  "scenario": "dirty_and_degraded_dyehouse_queries",
+  "reference_utc": "2026-06-15T08:00:00+00:00",
+  "queries": [
+    {
+      "query_id": "q-dirty-001",
+      "tenant_id": "shaoxing-knit-mill",
+      "raw_query": "™\u200b４０Ｓ／２\u00a0＋\u00a0１５０Ｄ 精疏棉80% 人棉40% 联苯胺 环保替代",
+      "reported_fastness": 2.5,
+      "reference_utc": "2026-06-15T08:00:00+00:00",
+      "notes": "Fullwidth digits, zero-width space, NFKC expanding symbol, fiber sum 120%, HARD_BLOCK azo dye alongside ALLOW_OVERRIDE"
+    },
+    {
+      "query_id": "q-dirty-002",
+      "tenant_id": "shengze-weave-co",
+      "raw_query": "直接黑38 环保替代 21S/2 纯棉100%",
+      "reported_fastness": 4.0,
+      "reference_utc": "2026-06-15T08:00:00+00:00",
+      "notes": "Non-overridable benzidine azo dye must stay HARD_BLOCK despite eco whitelist keyword"
+    },
+    {
+      "query_id": "q-dirty-003",
+      "tenant_id": "ningbo-apparel-buyer",
+      "raw_query": "??? 未知杂料 随便看看 无支数",
+      "reported_fastness": null,
+      "reference_utc": "2026-06-15T08:00:00+00:00",
+      "notes": "Ambiguous low-signal query that must abstain instead of forcing a confident rewrite"
+    },
+    {
+      "query_id": "q-dirty-004",
+      "tenant_id": "foshan-denim-mill",
+      "raw_query": "½英寸幅宽 60Nm/3 涤纶-10% 棉50% 分散蓝106",
+      "reported_fastness": 2.0,
+      "reference_utc": "2027-01-01T00:00:00+00:00",
+      "notes": "NFKC 1-to-3 expansion (½->1/2), negative/incomplete blend percentage, and exact exclusive end boundary of OEKO-TEX window"
+    },
+    {
+      "query_id": "q-dirty-005",
+      "tenant_id": "hangzhou-silk-lab",
+      "raw_query": "0Ne / 99999D 超范围支数 天丝60% 亚麻40%",
+      "reported_fastness": 3.2,
+      "reference_utc": "2026-06-15T08:00:00+00:00",
+      "notes": "Zero count and extreme denier out-of-range anomalies"
+    }
+  ]
+}

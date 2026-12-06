@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yarn-spec-query"
+version = "1.0.0"
+description = "Textile yarn count colloquial query correction, fiber blend rewrite graph, azo dye ban compliance gate, and gray dictionary edition activation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+yarn-spec-query = "yarn_spec_query.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

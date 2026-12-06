@@ -1,0 +1,3 @@
+# Pure Python 3.11 standard library runtime — zero third-party packages required.
+# SQLite WAL persistence, HTTP service, CLI, beam search, and numeric calibration
+# all run directly on built-in modules (sqlite3, http.server, argparse, math, json).

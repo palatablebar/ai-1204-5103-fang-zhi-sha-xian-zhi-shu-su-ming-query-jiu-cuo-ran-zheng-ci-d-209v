@@ -1,0 +1,24 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "18303:8000"
+    environment:
+      YARN_SPEC_HOST: "0.0.0.0"
+      YARN_SPEC_PORT: "8000"
+      YARN_SPEC_DB_PATH: "/app/data/yarn_spec_wal.db"
+      YARN_SPEC_POLICY_PATH: "/app/configs/yarn_dye_policy.json"
+    volumes:
+      - yarn_spec_data:/app/data
+      - yarn_spec_reports:/app/reports
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  yarn_spec_data:
+  yarn_spec_reports:

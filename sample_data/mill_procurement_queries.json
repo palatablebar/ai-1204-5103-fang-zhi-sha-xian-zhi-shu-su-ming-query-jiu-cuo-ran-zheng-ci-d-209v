@@ -1,0 +1,240 @@
+{
+  "editions": [
+    {
+      "edition_id": "ed-2026-05-stable",
+      "edition_slot": "stable",
+      "revision_seq": 1,
+      "status": "ACTIVE",
+      "temperature": 1.35,
+      "metadata": {
+        "released_by": "textile-search-ops",
+        "notes": "Baseline Shaoxing & Shengze yarn count and GB 18401 dye compliance edition"
+      },
+      "vocab_terms": [
+        {"term_id": "v-jc", "alias": "JC", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.15, "default_ratio": 100.0, "category": "fiber"},
+        {"term_id": "v-c", "alias": "纯棉", "canonical_code": "C", "canonical_name": "棉", "edit_cost": 0.10, "default_ratio": 100.0, "category": "fiber"},
+        {"term_id": "v-cm-typo", "alias": "精疏棉", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.45, "default_ratio": 100.0, "category": "typo"},
+        {"term_id": "v-tc", "alias": "T/C", "canonical_code": "T/C", "canonical_name": "涤棉", "edit_cost": 0.10, "default_ratio": null, "category": "blend_shorthand"},
+        {"term_id": "v-cvc", "alias": "CVC", "canonical_code": "C/T", "canonical_name": "棉涤CVC", "edit_cost": 0.12, "default_ratio": null, "category": "blend_shorthand"},
+        {"term_id": "v-poly", "alias": "涤纶", "canonical_code": "T", "canonical_name": "聚酯纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-poly-slang", "alias": "低弹丝", "canonical_code": "DTY-T", "canonical_name": "涤纶低弹丝", "edit_cost": 0.25, "default_ratio": 100.0, "category": "filament"},
+        {"term_id": "v-viscose", "alias": "人棉", "canonical_code": "V", "canonical_name": "粘胶纤维", "edit_cost": 0.20, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-modal", "alias": "莫代尔", "canonical_code": "MD", "canonical_name": "莫代尔", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-modal-typo", "alias": "莫代而", "canonical_code": "MD", "canonical_name": "莫代尔", "edit_cost": 0.50, "default_ratio": null, "category": "typo"},
+        {"term_id": "v-lyocell", "alias": "天丝", "canonical_code": "CLY", "canonical_name": "莱赛尔", "edit_cost": 0.18, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-spandex-1", "alias": "氨纶", "canonical_code": "SP", "canonical_name": "聚氨酯弹性纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-spandex-2", "alias": "拉架", "canonical_code": "SP", "canonical_name": "聚氨酯弹性纤维", "edit_cost": 0.22, "default_ratio": null, "category": "dialect"},
+        {"term_id": "v-spandex-3", "alias": "OP", "canonical_code": "SP", "canonical_name": "聚氨酯弹性纤维", "edit_cost": 0.25, "default_ratio": null, "category": "dialect"},
+        {"term_id": "v-nylon", "alias": "锦纶", "canonical_code": "N", "canonical_name": "聚酰胺纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-wool", "alias": "羊毛", "canonical_code": "W", "canonical_name": "绵羊毛", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-linen", "alias": "亚麻", "canonical_code": "L", "canonical_name": "亚麻", "edit_cost": 0.12, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-reactive", "alias": "活性染", "canonical_code": "DYE_REACTIVE", "canonical_name": "活性染料染色", "edit_cost": 0.15, "default_ratio": null, "category": "dye_process"},
+        {"term_id": "v-yarn-dyed", "alias": "色纺", "canonical_code": "DYE_MELANGE", "canonical_name": "色纺纱", "edit_cost": 0.15, "default_ratio": null, "category": "dye_process"}
+      ],
+      "compliance_rules": [
+        {
+          "rule_id": "AZO-GB-001",
+          "dye_keyword": "联苯胺",
+          "chemical_family": "carcinogenic_aromatic_amine",
+          "action": "HARD_BLOCK",
+          "priority": 100,
+          "non_overridable": true,
+          "min_fastness": null,
+          "effective_from": "2024-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "GB 18401-2010 Annex C"
+        },
+        {
+          "rule_id": "AZO-GB-002",
+          "dye_keyword": "直接黑38",
+          "chemical_family": "benzidine_azo_dye",
+          "action": "HARD_BLOCK",
+          "priority": 100,
+          "non_overridable": true,
+          "min_fastness": null,
+          "effective_from": "2024-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "GB 18401-2010 & REACH Annex XVII"
+        },
+        {
+          "rule_id": "AZO-OEKO-010",
+          "dye_keyword": "分散蓝106",
+          "chemical_family": "allergenic_disperse_dye",
+          "action": "QUARANTINE",
+          "priority": 75,
+          "non_overridable": false,
+          "min_fastness": 4.0,
+          "effective_from": "2025-01-01T00:00:00+00:00",
+          "effective_to": "2027-01-01T00:00:00+00:00",
+          "regulation_ref": "OEKO-TEX Standard 100"
+        },
+        {
+          "rule_id": "FASTNESS-WARN-020",
+          "dye_keyword": "硫化黑",
+          "chemical_family": "sulfur_dye_rubbing_risk",
+          "action": "WARN",
+          "priority": 40,
+          "non_overridable": false,
+          "min_fastness": 3.5,
+          "effective_from": "2025-06-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "FZ/T 73008 Dry/Wet Rubbing Fastness"
+        },
+        {
+          "rule_id": "ECO-ALLOW-090",
+          "dye_keyword": "环保替代",
+          "chemical_family": "eco_certified_substitution",
+          "action": "ALLOW_OVERRIDE",
+          "priority": 85,
+          "non_overridable": false,
+          "min_fastness": null,
+          "effective_from": "2025-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "Mill Eco-Dye Whitelist"
+        }
+      ]
+    },
+    {
+      "edition_id": "ed-2026-06-gray",
+      "edition_slot": "gray",
+      "revision_seq": 2,
+      "status": "GRAY_CANARY",
+      "temperature": 1.25,
+      "metadata": {
+        "released_by": "textile-search-ops",
+        "notes": "Canary edition adding Sorona/bamboo slang aliases and stricter disperse yellow 3 ban"
+      },
+      "vocab_terms": [
+        {"term_id": "v-jc", "alias": "JC", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.15, "default_ratio": 100.0, "category": "fiber"},
+        {"term_id": "v-c", "alias": "纯棉", "canonical_code": "C", "canonical_name": "棉", "edit_cost": 0.10, "default_ratio": 100.0, "category": "fiber"},
+        {"term_id": "v-cm-typo", "alias": "精疏棉", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.42, "default_ratio": 100.0, "category": "typo"},
+        {"term_id": "v-tc", "alias": "T/C", "canonical_code": "T/C", "canonical_name": "涤棉", "edit_cost": 0.10, "default_ratio": null, "category": "blend_shorthand"},
+        {"term_id": "v-cvc", "alias": "CVC", "canonical_code": "C/T", "canonical_name": "棉涤CVC", "edit_cost": 0.12, "default_ratio": null, "category": "blend_shorthand"},
+        {"term_id": "v-poly", "alias": "涤纶", "canonical_code": "T", "canonical_name": "聚酯纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-viscose", "alias": "人棉", "canonical_code": "V", "canonical_name": "粘胶纤维", "edit_cost": 0.18, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-modal", "alias": "莫代尔", "canonical_code": "MD", "canonical_name": "莫代尔", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-modal-typo", "alias": "莫代而", "canonical_code": "MD", "canonical_name": "莫代尔", "edit_cost": 0.45, "default_ratio": null, "category": "typo"},
+        {"term_id": "v-lyocell", "alias": "天丝", "canonical_code": "CLY", "canonical_name": "莱赛尔", "edit_cost": 0.16, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-spandex-1", "alias": "氨纶", "canonical_code": "SP", "canonical_name": "聚氨酯弹性纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-spandex-2", "alias": "拉架", "canonical_code": "SP", "canonical_name": "聚氨酯弹性纤维", "edit_cost": 0.20, "default_ratio": null, "category": "dialect"},
+        {"term_id": "v-sorona", "alias": "索罗娜", "canonical_code": "PTT", "canonical_name": "聚对苯二甲酸丙二醇酯纤维", "edit_cost": 0.18, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-bamboo", "alias": "竹炭纤维", "canonical_code": "CV-B", "canonical_name": "竹浆粘胶纤维", "edit_cost": 0.22, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-nylon", "alias": "锦纶", "canonical_code": "N", "canonical_name": "聚酰胺纤维", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"},
+        {"term_id": "v-wool", "alias": "羊毛", "canonical_code": "W", "canonical_name": "绵羊毛", "edit_cost": 0.10, "default_ratio": null, "category": "fiber"}
+      ],
+      "compliance_rules": [
+        {
+          "rule_id": "AZO-GB-001",
+          "dye_keyword": "联苯胺",
+          "chemical_family": "carcinogenic_aromatic_amine",
+          "action": "HARD_BLOCK",
+          "priority": 100,
+          "non_overridable": true,
+          "min_fastness": null,
+          "effective_from": "2024-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "GB 18401-2010 Annex C"
+        },
+        {
+          "rule_id": "AZO-GB-002",
+          "dye_keyword": "直接黑38",
+          "chemical_family": "benzidine_azo_dye",
+          "action": "HARD_BLOCK",
+          "priority": 100,
+          "non_overridable": true,
+          "min_fastness": null,
+          "effective_from": "2024-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "GB 18401-2010 & REACH Annex XVII"
+        },
+        {
+          "rule_id": "AZO-GRAY-003",
+          "dye_keyword": "分散黄3",
+          "chemical_family": "carcinogenic_disperse_azo",
+          "action": "HARD_BLOCK",
+          "priority": 100,
+          "non_overridable": true,
+          "min_fastness": null,
+          "effective_from": "2026-06-01T00:00:00+08:00",
+          "effective_to": null,
+          "regulation_ref": "REACH 2026 Disperse Azo Update"
+        },
+        {
+          "rule_id": "AZO-OEKO-010",
+          "dye_keyword": "分散蓝106",
+          "chemical_family": "allergenic_disperse_dye",
+          "action": "QUARANTINE",
+          "priority": 75,
+          "non_overridable": false,
+          "min_fastness": 4.0,
+          "effective_from": "2025-01-01T00:00:00+00:00",
+          "effective_to": "2027-01-01T00:00:00+00:00",
+          "regulation_ref": "OEKO-TEX Standard 100"
+        },
+        {
+          "rule_id": "ECO-ALLOW-090",
+          "dye_keyword": "环保替代",
+          "chemical_family": "eco_certified_substitution",
+          "action": "ALLOW_OVERRIDE",
+          "priority": 85,
+          "non_overridable": false,
+          "min_fastness": null,
+          "effective_from": "2025-01-01T00:00:00+00:00",
+          "effective_to": null,
+          "regulation_ref": "Mill Eco-Dye Whitelist"
+        }
+      ]
+    }
+  ],
+  "initial_routing": {
+    "slot_name": "default",
+    "stable_edition_id": "ed-2026-05-stable",
+    "gray_edition_id": "ed-2026-06-gray",
+    "gray_traffic_pct": 20,
+    "operator": "bootstrap-loader"
+  },
+  "queries": [
+    {
+      "query_id": "q-mill-001",
+      "tenant_id": "shaoxing-knit-mill",
+      "raw_query": "JC40S/2 精疏棉 活性染 汗布",
+      "reported_fastness": 4.0,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-002",
+      "tenant_id": "shengze-weave-co",
+      "raw_query": "T/C 65/35 32Ne×75D 低弹丝 交织坯布",
+      "reported_fastness": 4.2,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-003",
+      "tenant_id": "ningbo-apparel-buyer",
+      "raw_query": "莫代而95% 拉架5% 50S 针织罗纹",
+      "reported_fastness": 3.8,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-004",
+      "tenant_id": "foshan-denim-mill",
+      "raw_query": "16S/1+70D氨纶 硫化黑 弹力牛仔纱",
+      "reported_fastness": 3.0,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-005",
+      "tenant_id": "hangzhou-silk-lab",
+      "raw_query": "2/48Nm 羊毛70% 锦纶30% 精纺呢绒纱",
+      "reported_fastness": 4.5,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-006",
+      "tenant_id": "changshu-sport-knit",
+      "raw_query": "索罗娜30% 纯棉70% 32S 分散黄3 荧光黄",
+      "reported_fastness": 4.0,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    }
+  ]
+}
