@@ -375,7 +375,7 @@ def build_beam_rewrite_graph(
             edges.append(edge_obj)
             frontier.append((node_id, cum_cost, chosen_items))
 
-    count_labels = tuple(span.canonical_label for span in count_result.valid_spans)
+    count_labels = count_result.count_spec_labels()
     dye_tag_codes = tuple(sorted({tag.canonical_code for tag in dye_tags}))
     candidates: list[RewriteCandidate] = []
     all_flags: list[str] = []

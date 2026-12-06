@@ -8,6 +8,7 @@ from typing import Any
 
 from yarn_spec_query.count_parser.contracts import (
     AlignedNormalization,
+    CompositeCountGroup,
     CountSystem,
     YarnCountSpan,
 )
@@ -150,10 +151,68 @@ def _format_canonical_label(
     return f"{val_str}{system.value}"
 
 
+_CORE_SPUN_JOINER_RE = re.compile(r"^\s*\+\s*$")
+
+
+def group_core_spun_segments(
+    aligned: AlignedNormalization,
+    spans: list[YarnCountSpan],
+    norm_positions: list[tuple[int, int]],
+) -> list[CompositeCountGroup]:
+    """Merge `+`-joined adjacent count segments into core-spun composite groups with one total tex.
+
+    Grouping is purely syntactic over the normalized text: two consecutive spans belong to one
+    composite yarn iff the text strictly between them is a `+` joiner (whitespace tolerated).
+    `×`-separated warp/weft counts and text-interrupted segments are never merged. Offsets are
+    inherited from member spans — no re-tokenization — so every member still slices back to its
+    exact raw surface, and the group surface covers the first member start through the last
+    member end (joiner and any zero-width characters included).
+    """
+    groups: list[CompositeCountGroup] = []
+    if len(spans) < 2:
+        return groups
+
+    text = aligned.normalized_text
+    runs: list[list[int]] = [[0]]
+    for idx in range(1, len(spans)):
+        _prev_end_norm = norm_positions[idx - 1][1]
+        _cur_start_norm = norm_positions[idx][0]
+        between = text[_prev_end_norm:_cur_start_norm]
+        if _CORE_SPUN_JOINER_RE.match(between):
+            runs[-1].append(idx)
+        else:
+            runs.append([idx])
+
+    for run in runs:
+        if len(run) < 2:
+            continue
+        members = [spans[idx] for idx in run]
+        raw_start = members[0].raw_start
+        raw_end = members[-1].raw_end
+        systems: list[str] = []
+        for member in members:
+            if member.system.value not in systems:
+                systems.append(member.system.value)
+        groups.append(
+            CompositeCountGroup(
+                group_id=f"g{len(groups) + 1}",
+                member_indices=tuple(run),
+                systems=tuple(systems),
+                total_tex=sum(member.resultant_tex for member in members if member.is_valid),
+                raw_start=raw_start,
+                raw_end=raw_end,
+                raw_surface=aligned.raw_query[raw_start:raw_end],
+                canonical_label="+".join(member.canonical_label for member in members),
+                is_valid=all(member.is_valid for member in members),
+            )
+        )
+    return groups
+
+
 def extract_count_spans(
     aligned: AlignedNormalization,
     conversion_cfg: dict[str, Any],
-) -> tuple[list[YarnCountSpan], list[str], bool]:
+) -> tuple[list[YarnCountSpan], list[str], bool, list[CompositeCountGroup]]:
     """Scan normalized text for yarn counts and project every span onto exact raw query offsets."""
     text = aligned.normalized_text
     occupied: list[tuple[int, int]] = []
@@ -169,6 +228,7 @@ def extract_count_spans(
 
     raw_matches.sort(key=lambda item: item[0])
     spans: list[YarnCountSpan] = []
+    norm_positions: list[tuple[int, int]] = []
     anomalies: list[str] = []
     drift_detected = False
 
@@ -217,5 +277,7 @@ def extract_count_spans(
                 anomaly_code=anomaly,
             )
         )
+        norm_positions.append((m_start, m_end))
 
-    return spans, anomalies, drift_detected
+    groups = group_core_spun_segments(aligned, spans, norm_positions)
+    return spans, anomalies, drift_detected, groups

@@ -2,6 +2,7 @@
 
 from yarn_spec_query.count_parser.contracts import (
     AlignedNormalization,
+    CompositeCountGroup,
     CountParseResult,
     CountSystem,
     YarnCountSpan,
@@ -10,6 +11,7 @@ from yarn_spec_query.count_parser.service import CountParserService
 
 __all__ = [
     "AlignedNormalization",
+    "CompositeCountGroup",
     "CountParseResult",
     "CountParserService",
     "CountSystem",

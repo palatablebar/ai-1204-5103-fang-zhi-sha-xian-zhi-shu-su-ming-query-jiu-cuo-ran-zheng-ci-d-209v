@@ -107,5 +107,167 @@ class TestCountParser(unittest.TestCase):
             self.service.parse(12345)  # type: ignore[arg-type]
 
 
+class TestCoreSpunCompositeGrouping(unittest.TestCase):
+    """Core-spun composite filament: `+`-joined segments merge into one total tex with offsets intact."""
+
+    def setUp(self) -> None:
+        self.service = CountParserService(
+            {
+                "count_conversion": {
+                    "ne_to_tex_factor": 590.5,
+                    "nm_to_tex_factor": 1000.0,
+                    "denier_to_tex_divisor": 9.0,
+                    "min_reasonable_tex": 1.0,
+                    "max_reasonable_tex": 2500.0,
+                    "fiber_ne_basis": {"C": 590.5, "L": 1653.5},
+                }
+            }
+        )
+
+    def test_core_spun_plus_segments_form_single_total_tex(self) -> None:
+        raw = "16S/1+70D氨纶 硫化黑 弹力牛仔纱"
+        res = self.service.parse(raw)
+        self.assertEqual(len(res.spans), 2)
+        self.assertEqual(len(res.composite_groups), 1)
+        group = res.composite_groups[0]
+        self.assertTrue(group.is_valid)
+        self.assertEqual(group.member_indices, (0, 1))
+        self.assertEqual(group.systems, ("Ne", "D"))
+        expected = 590.5 / 16.0 + 70.0 / 9.0
+        self.assertAlmostEqual(group.total_tex, expected, places=4)
+        # Group surface covers the joiner; every member still slices back to raw offsets.
+        self.assertEqual(raw[group.raw_start : group.raw_end], "16S/1+70D")
+        self.assertTrue(self.service.verify_span_slices(res))
+        self.assertTrue(self.service.verify_group_slices(res))
+        # Downstream ranking sees one total-tex figure, not two isolated segments.
+        self.assertEqual(len(res.tex_summary()), 1)
+        self.assertAlmostEqual(res.tex_summary()[0], expected, places=4)
+        self.assertEqual(res.count_spec_labels(), ("16Ne+70D",))
+        summary = self.service.summarize_result(res)
+        self.assertEqual(summary["composite_group_count"], 1)
+        self.assertAlmostEqual(summary["composite_total_tex"], expected, places=3)
+
+    def test_cross_joined_and_text_interrupted_counts_not_grouped(self) -> None:
+        res = self.service.parse("T/C 65/35 32Ne×75D 低弹丝 交织")
+        self.assertEqual(len(res.spans), 2)
+        self.assertEqual(len(res.composite_groups), 0)
+        res_text = self.service.parse("40S + 涤纶 70D")
+        self.assertEqual(len(res_text.composite_groups), 0)
+
+    def test_fullwidth_plus_nfkc_grouping_preserves_raw_offsets(self) -> None:
+        """Fullwidth ＋ and NBSP joiners normalize to `+` while group offsets stay raw-exact."""
+        raw = "４０Ｓ／２ ＋ １５０Ｄ 精疏棉"
+        res = self.service.parse(raw)
+        self.assertEqual(len(res.composite_groups), 1)
+        group = res.composite_groups[0]
+        self.assertTrue(group.is_valid)
+        self.assertEqual(
+            raw[group.raw_start : group.raw_end],
+            "４０Ｓ／２ ＋ １５０Ｄ",
+        )
+        self.assertAlmostEqual(group.total_tex, (590.5 / 40.0) * 2.0 + 150.0 / 9.0, places=4)
+        self.assertTrue(self.service.verify_span_slices(res))
+        self.assertTrue(self.service.verify_group_slices(res))
+
+    def test_three_segment_core_spun_group(self) -> None:
+        res = self.service.parse("40S+70D+20D 包芯复丝")
+        self.assertEqual(len(res.spans), 3)
+        self.assertEqual(len(res.composite_groups), 1)
+        group = res.composite_groups[0]
+        self.assertEqual(group.member_indices, (0, 1, 2))
+        expected = 590.5 / 40.0 + 70.0 / 9.0 + 20.0 / 9.0
+        self.assertAlmostEqual(group.total_tex, expected, places=4)
+        self.assertEqual(group.canonical_label, "40Ne+70D+20D")
+
+    def test_invalid_member_marks_group_invalid_and_yields_to_member_labels(self) -> None:
+        res = self.service.parse("0Ne+70D 异常包芯")
+        self.assertEqual(len(res.composite_groups), 1)
+        group = res.composite_groups[0]
+        self.assertFalse(group.is_valid)
+        self.assertAlmostEqual(group.total_tex, 70.0 / 9.0, places=4)
+        # Invalid group does not emit a merged label; the valid member stays visible alone.
+        self.assertEqual(res.count_spec_labels(), ("70D",))
+        self.assertEqual(len(res.valid_composite_groups), 0)
+
+
+class TestFiberLinkedRecount(unittest.TestCase):
+    """Fiber-linked recount: Ne basis follows merged composition; offsets never move."""
+
+    def setUp(self) -> None:
+        self.service = CountParserService(
+            {
+                "count_conversion": {
+                    "ne_to_tex_factor": 590.5,
+                    "nm_to_tex_factor": 1000.0,
+                    "denier_to_tex_divisor": 9.0,
+                    "min_reasonable_tex": 1.0,
+                    "max_reasonable_tex": 2500.0,
+                    "fiber_ne_basis": {"C": 590.5, "L": 1653.5},
+                }
+            }
+        )
+
+    def test_recount_switches_ne_basis_with_fiber_weights(self) -> None:
+        raw = "亚麻55% 棉45% 21S 色纺"
+        res = self.service.parse(raw)
+        self.assertAlmostEqual(res.spans[0].single_tex, 590.5 / 21.0, places=4)
+
+        rec = self.service.recount_with_fiber_basis(res, {"L": 0.55, "C": 0.45}, "ratio")
+        effective = 0.55 * 1653.5 + 0.45 * 590.5
+        self.assertAlmostEqual(effective, 1175.15, places=4)
+        recounted_span = rec.spans[0]
+        self.assertAlmostEqual(recounted_span.single_tex, effective / 21.0, places=4)
+        self.assertAlmostEqual(recounted_span.resultant_tex, effective / 21.0, places=4)
+        # Completion must not move positions: offsets and surface are byte-identical.
+        self.assertEqual(
+            (recounted_span.raw_start, recounted_span.raw_end, recounted_span.raw_surface),
+            (res.spans[0].raw_start, res.spans[0].raw_end, res.spans[0].raw_surface),
+        )
+        self.assertTrue(self.service.verify_span_slices(rec))
+        meta = rec.meta["fiber_recount"]
+        self.assertEqual(meta["weight_mode"], "ratio")
+        self.assertTrue(meta["basis_switched"])
+        self.assertAlmostEqual(meta["effective_ne_factor"], effective, places=4)
+        self.assertEqual(len(meta["span_adjustments"]), 1)
+        adj = meta["span_adjustments"][0]
+        self.assertEqual(raw[adj["raw_start"] : adj["raw_end"]], adj["raw_surface"])
+        self.assertAlmostEqual(adj["original_resultant_tex"], 590.5 / 21.0, places=3)
+        self.assertNotIn("RECOUNT_EQUAL_WEIGHT_FALLBACK", rec.anomalies)
+
+    def test_recount_equal_weight_fallback_flags_missing_ratios(self) -> None:
+        res = self.service.parse("亚麻 棉 21S 三元混纺缺比例")
+        rec = self.service.recount_with_fiber_basis(res, {"L": 0.5, "C": 0.5}, "equal_fallback")
+        meta = rec.meta["fiber_recount"]
+        self.assertEqual(meta["weight_mode"], "equal_fallback")
+        self.assertAlmostEqual(meta["effective_ne_factor"], 0.5 * 1653.5 + 0.5 * 590.5, places=4)
+        self.assertIn("RECOUNT_EQUAL_WEIGHT_FALLBACK", rec.anomalies)
+        self.assertTrue(self.service.verify_span_slices(rec))
+
+    def test_recount_identity_without_fiber_weights(self) -> None:
+        res = self.service.parse("32S 纯棉 活性染")
+        rec = self.service.recount_with_fiber_basis(res, {}, "ratio")
+        self.assertEqual(rec.meta["fiber_recount"]["weight_mode"], "default")
+        self.assertFalse(rec.meta["fiber_recount"]["basis_switched"])
+        self.assertAlmostEqual(rec.spans[0].resultant_tex, res.spans[0].resultant_tex, places=6)
+        self.assertEqual(rec.meta["fiber_recount"]["span_adjustments"], [])
+
+    def test_recount_rebuilds_group_total_and_never_resurrects_invalid_spans(self) -> None:
+        raw = "21S+70D 包芯"
+        res = self.service.parse(raw)
+        rec = self.service.recount_with_fiber_basis(res, {"L": 1.0}, "ratio")
+        group = rec.composite_groups[0]
+        expected = 1653.5 / 21.0 + 70.0 / 9.0
+        self.assertAlmostEqual(group.total_tex, expected, places=4)
+        self.assertTrue(group.is_valid)
+        self.assertTrue(self.service.verify_group_slices(rec))
+        self.assertAlmostEqual(rec.tex_summary()[0], expected, places=4)
+
+        dirty = self.service.parse("0Ne+70D 异常")
+        rec_dirty = self.service.recount_with_fiber_basis(dirty, {"L": 1.0}, "ratio")
+        self.assertFalse(rec_dirty.spans[0].is_valid)
+        self.assertEqual(rec_dirty.spans[0].anomaly_code, "ZERO_OR_NEGATIVE_COUNT")
+        self.assertFalse(rec_dirty.composite_groups[0].is_valid)
+
+
 if __name__ == "__main__":
     unittest.main()

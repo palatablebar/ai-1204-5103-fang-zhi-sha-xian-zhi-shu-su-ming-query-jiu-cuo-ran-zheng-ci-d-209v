@@ -13,6 +13,7 @@
       "vocab_terms": [
         {"term_id": "v-jc", "alias": "JC", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.15, "default_ratio": 100.0, "category": "fiber"},
         {"term_id": "v-c", "alias": "纯棉", "canonical_code": "C", "canonical_name": "棉", "edit_cost": 0.10, "default_ratio": 100.0, "category": "fiber"},
+        {"term_id": "v-c-bare", "alias": "棉", "canonical_code": "C", "canonical_name": "棉", "edit_cost": 0.12, "default_ratio": null, "category": "fiber"},
         {"term_id": "v-cm-typo", "alias": "精疏棉", "canonical_code": "C", "canonical_name": "精梳棉", "edit_cost": 0.45, "default_ratio": 100.0, "category": "typo"},
         {"term_id": "v-tc", "alias": "T/C", "canonical_code": "T/C", "canonical_name": "涤棉", "edit_cost": 0.10, "default_ratio": null, "category": "blend_shorthand"},
         {"term_id": "v-cvc", "alias": "CVC", "canonical_code": "C/T", "canonical_name": "棉涤CVC", "edit_cost": 0.12, "default_ratio": null, "category": "blend_shorthand"},
@@ -234,6 +235,13 @@
       "tenant_id": "changshu-sport-knit",
       "raw_query": "索罗娜30% 纯棉70% 32S 分散黄3 荧光黄",
       "reported_fastness": 4.0,
+      "reference_utc": "2026-06-15T08:00:00+00:00"
+    },
+    {
+      "query_id": "q-mill-007",
+      "tenant_id": "hangzhou-linen-weave",
+      "raw_query": "亚麻55% 棉45% 21S 色纺 梭织坯布",
+      "reported_fastness": 4.1,
       "reference_utc": "2026-06-15T08:00:00+00:00"
     }
   ]

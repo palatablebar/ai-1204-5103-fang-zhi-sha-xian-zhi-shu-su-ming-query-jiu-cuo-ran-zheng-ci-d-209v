@@ -146,6 +146,42 @@ class TestFiberBlendCanon(unittest.TestCase):
         self.assertIn("blend_formula", summary)
         self.assertEqual(strict_service.stats()["rewrites_total"], 1)
 
+    def test_core_spun_group_merges_count_labels_in_rewrite(self) -> None:
+        """Core-spun `+` segments surface as one count label in the canonical rewrite."""
+        snap = _make_snapshot()
+        parsed = self.parser.parse("16S/1+70D 拉架100%")
+        graph = self.service.canonicalize(parsed, snap)
+        assert graph.best_candidate is not None
+        self.assertEqual(graph.best_candidate.count_labels, ("16Ne+70D",))
+        self.assertIn("16Ne+70D", graph.best_candidate.canonical_query)
+
+    def test_derive_fiber_weights_ratio_fallback_and_default(self) -> None:
+        snap = _make_snapshot()
+        # Ratio-valid blend -> conserved proportions drive the conversion basis.
+        parsed_ok = self.parser.parse("T/C 65/35 32S 坯布")
+        graph_ok = self.service.canonicalize(parsed_ok, snap)
+        weights, mode = self.service.derive_fiber_weights(graph_ok)
+        self.assertEqual(mode, "ratio")
+        self.assertAlmostEqual(weights["T"], 0.65, places=6)
+        self.assertAlmostEqual(weights["C"], 0.35, places=6)
+
+        # Out-of-range three-component blend missing valid ratios -> equal-weight fallback.
+        parsed_bad = self.parser.parse("40S 精疏棉80% 人棉40%")
+        graph_bad = self.service.canonicalize(parsed_bad, snap)
+        assert graph_bad.best_candidate is not None
+        self.assertFalse(graph_bad.best_candidate.ratio_valid)
+        weights_bad, mode_bad = self.service.derive_fiber_weights(graph_bad)
+        self.assertEqual(mode_bad, "equal_fallback")
+        self.assertAlmostEqual(sum(weights_bad.values()), 1.0, places=9)
+        self.assertEqual(set(weights_bad), {"C", "V"})
+
+        # No fiber recalled -> default basis, no weights.
+        parsed_none = self.parser.parse("??? 随便看看")
+        graph_none = self.service.canonicalize(parsed_none, snap)
+        weights_none, mode_none = self.service.derive_fiber_weights(graph_none)
+        self.assertEqual(mode_none, "default")
+        self.assertEqual(weights_none, {})
+
 
 if __name__ == "__main__":
     unittest.main()

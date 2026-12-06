@@ -6,7 +6,11 @@
     "nm_to_tex_factor": 1000.0,
     "denier_to_tex_divisor": 9.0,
     "max_reasonable_tex": 2500.0,
-    "min_reasonable_tex": 1.0
+    "min_reasonable_tex": 1.0,
+    "fiber_ne_basis": {
+      "C": 590.5,
+      "L": 1653.5
+    }
   },
   "blend_rewrite": {
     "beam_width": 6,

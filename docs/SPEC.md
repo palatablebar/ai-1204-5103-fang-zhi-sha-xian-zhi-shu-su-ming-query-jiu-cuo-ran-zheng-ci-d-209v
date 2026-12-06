@@ -35,6 +35,21 @@ core/dye_wal_db (SQLite WAL + atomic JSON + policy digest)
 5. **数值与拒识稳定性（M5）**：任意有限浮点 Logit（含 `±1500`）经 Max-Shift Softmax 后概率全部有限且和为 `1.0 ± 1e-9`；低于置信度/边际阈值或超过熵上限时必须输出 `abstained=True` 且 `selected_intent=None`。
 6. **并发切流安全性（M6）**：乐观锁 `expected_cas_version` 与当前 `cas_version` 不一致时，路由表零变更并返回 HTTP 409 / `CONFLICT_STALE_CAS`。
 7. **报告写入原子性（M7）**：JSON 导出先写入目标目录临时文件并执行 `flush + os.fsync`，最后经 `os.replace` 原子替换目标路径。
+8. **包芯复丝总特数与纤维联动换算（M1/M2/M5）**：以 `+` 连接（可含空白、全角 `＋` 经 NFKC 归一）的多段支数归并为一个 `CompositeCountGroup`，`total_tex` 为各有效段 `resultant_tex` 之和，下游排序（`tex_summary`、改写图 count 标签、M5 特征向量）一律以组总特数为准；`×` 交织与文本隔断的支数绝不归并。纤维联动换算只在既有 span 上重算数值（绝不重新分词），换算后每个支数与每个组仍满足 `raw_query[raw_start:raw_end] == raw_surface`；已被标记异常的 span 不参与重算（换算不得复活非法支数）。
+9. **换算基准随成分切换与作废旧换算（M1/M3）**：有效 Ne→Tex 系数 = 归并成分比例加权的 `count_conversion.fiber_ne_basis`（未收录纤维回退默认纯棉系数）；比例守恒有效时按 `ratio` 加权，三元混纺缺比例等无效情形按 `equal_fallback` 等权并打 `RECOUNT_EQUAL_WEIGHT_FALLBACK` 标记。换算结果经 M3 `cached_expansion` 绑定 `composite_digest`（缓存键含原始查询串），词典载荷或策略摘要任一漂移即作废旧换算。
+
+## 4. 纤维联动换算管线（现入口 `process_query`）
+
+```text
+M6 路由 -> M3 快照 -> M1 解析(含包芯归并) -> M2 归并成分 -> M1 纤维联动换算(经 M3 摘要缓存)
+  -> M4 偶氮拦截 -> M5 以换算后结果打分 -> M7 台账持久化换算后支数证据
+```
+
+- 纤维权重由 M2 `derive_fiber_weights` 从最佳候选的归并成分导出（`ratio` / `equal_fallback` / `default`）。
+- 换算 provenance 存于 `count_recount.meta.fiber_recount`（权重、生效系数、`basis_digest`、逐段 `span_adjustments` 含原文起止位置）。
+- 响应新增键：`count_recount`（换算后结果，下游与台账以其为准）、`fiber_recount`、`recount_cache_hit`；`count_parse` 保留 M1 原始解析（含复合组）。
+- 配置键 `count_conversion.fiber_ne_basis`：纤维代号 -> Ne→Tex 系数映射（如 `L: 1653.5` 亚麻、`C: 590.5` 棉）。
+
 
 ## 4. CLI 子命令
 

@@ -8,8 +8,8 @@
 
 系统由 7 个物理隔离的领域子包与统一 SQLite WAL 持久层构成（严格无环依赖图）：
 
-1. `count_parser`（M1）：混合支数（Ne/Nm/D/Tex、股数、长丝孔数）解析、统一 Tex 换算与原文字符级 Offset 对齐。
-2. `fiber_blend_canon`（M2）：混纺成分比例守恒校验与有界束搜索改写 DAG 生成（自动去重与预算剪枝）。
+1. `count_parser`（M1）：混合支数（Ne/Nm/D/Tex、股数、长丝孔数）解析、统一 Tex 换算、包芯复丝 `+` 多段归并总特数、随归并成分切换的纤维联动换算基准与原文字符级 Offset 对齐。
+2. `fiber_blend_canon`（M2）：混纺成分比例守恒校验与有界束搜索改写 DAG 生成（自动去重与预算剪枝），并向 M1 换算导出归并成分纤维权重。
 3. `dye_vocab_registry`（M3）：SQLite WAL 染整词典快照加载、组合摘要（版本 + 载荷哈希 + 策略哈希）缓存失效控制。
 4. `azo_ban_filter`（M4）：GB 18401 / OEKO-TEX 禁用偶氮染料与色牢度下限的多规则确定性优先级拦截及 UTC 左闭右开生效窗检查。
 5. `blend_intent_scorer`（M5）：Max-Shift 数值稳定 LogSumExp / Softmax 意图打分、温度缩放校准、平票/低置信/高熵拒识与 ECE 评估。

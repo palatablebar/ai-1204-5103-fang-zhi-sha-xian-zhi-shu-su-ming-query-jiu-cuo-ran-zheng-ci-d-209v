@@ -80,6 +80,18 @@ def extract_intent_logits(
     has_count = 1.0 if valid_spans else 0.0
     has_denier = 1.0 if any(span.system is CountSystem.DENIER for span in valid_spans) else 0.0
     has_staple = 1.0 if any(span.system in {CountSystem.NE, CountSystem.NM} for span in valid_spans) else 0.0
+    valid_groups = count_result.valid_composite_groups
+    has_composite = 1.0 if valid_groups else 0.0
+    composite_total_tex = float(sum(group.total_tex for group in valid_groups))
+    composite_member_indices = {idx for group in valid_groups for idx in group.member_indices}
+    # Denier segments absorbed into a core-spun composite are the filament core of one composite
+    # yarn, not a standalone filament spec; only denier spans outside valid groups count as
+    # independent filament-denier evidence.
+    has_standalone_denier = any(
+        span.is_valid and span.system is CountSystem.DENIER and idx not in composite_member_indices
+        for idx, span in enumerate(count_result.spans)
+    )
+    filament_spec_evidence = 1.0 if (has_standalone_denier or (has_denier > 0.0 and has_composite == 0.0)) else 0.0
     best = rewrite_graph.best_candidate
     comp_count = float(len(best.components)) if best is not None else 0.0
     ratio_valid = 1.0 if (best is not None and best.ratio_valid) else 0.0
@@ -94,13 +106,18 @@ def extract_intent_logits(
     w_comp = float(feature_weights.get("compliance_penalty", -1.80))
 
     is_multi_blend = 1.0 if comp_count >= 2.0 else 0.0
-    is_pure_fiber = 1.0 if comp_count == 1.0 else 0.0
+    # A core-spun composite yarn is never a "pure staple" spec: its segments merge into one total tex.
+    is_pure_fiber = 1.0 if (comp_count == 1.0 and has_composite == 0.0) else 0.0
     has_any_signal = 1.0 if (has_count > 0.0 or vocab_hits > 0.0) else 0.0
 
     features = {
         "has_count": has_count,
         "has_denier": has_denier,
         "has_staple": has_staple,
+        "has_composite": has_composite,
+        "composite_group_count": float(len(valid_groups)),
+        "composite_total_tex": composite_total_tex,
+        "filament_spec_evidence": filament_spec_evidence,
         "component_count": comp_count,
         "ratio_valid": ratio_valid,
         "total_edit_cost": total_edit_cost,
@@ -115,12 +132,13 @@ def extract_intent_logits(
             w_count * has_count
             + w_blend * ratio_valid
             + 1.65 * is_multi_blend
+            + 0.85 * has_composite
             + 0.35 * min(vocab_hits, 4.0)
             + w_edit * total_edit_cost
             + (0.5 * w_comp if azo_blocked else 0.0)
         ),
         "FILAMENT_DENIER_SPEC": (
-            w_count * has_denier * 1.45
+            w_count * filament_spec_evidence * 1.45
             + 0.75 * has_count
             + 0.45 * ratio_valid
             - 0.60 * has_staple

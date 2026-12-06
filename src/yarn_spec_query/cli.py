@@ -106,6 +106,21 @@ class YarnSpecPipelineRuntime:
             cache_token=f"rewrite:{count_result.normalized_text}",
             compute_fn=lambda: self.blend_canon.canonicalize(count_result, snapshot),
         )
+
+        # Fiber-linked recount: re-base Ne conversions on the merged composition. Bound to the
+        # snapshot composite digest so any fiber-feature update (edition payload or policy
+        # digest drift) invalidates stale conversions. The token keys on the RAW query because
+        # recounted spans carry raw offsets that differ across raw variants of one normalized
+        # text. Only numeric fields are recomputed — raw offsets are structurally preserved.
+        fiber_weights, weight_mode = self.blend_canon.derive_fiber_weights(rewrite_graph)
+        recounted_result, recount_cache_hit = self.vocab_registry.cached_expansion(
+            snapshot=snapshot,
+            cache_token=f"recount:{raw_query}",
+            compute_fn=lambda: self.count_parser.recount_with_fiber_basis(
+                count_result, fiber_weights, weight_mode
+            ),
+        )
+
         azo_ticket = self.azo_filter.inspect(
             normalized_query=count_result.normalized_text,
             snapshot=snapshot,
@@ -113,7 +128,7 @@ class YarnSpecPipelineRuntime:
             reported_fastness=reported_fastness,
         )
         intent_decision = self.intent_scorer.score_query(
-            count_result=count_result,
+            count_result=recounted_result,
             rewrite_graph=rewrite_graph,
             snapshot=snapshot,
             azo_blocked=azo_ticket.blocked,
@@ -123,7 +138,7 @@ class YarnSpecPipelineRuntime:
         if persist_trace:
             record = self.trace_store.record_pipeline_trace(
                 tenant_id=tenant_id,
-                count_result=count_result,
+                count_result=recounted_result,
                 rewrite_graph=rewrite_graph,
                 azo_ticket=azo_ticket,
                 intent_decision=intent_decision,
@@ -136,7 +151,10 @@ class YarnSpecPipelineRuntime:
             "routing": routing.to_dict(),
             "edition": snapshot.to_summary_dict(),
             "expansion_cache_hit": cache_hit,
+            "recount_cache_hit": recount_cache_hit,
             "count_parse": count_result.to_dict(),
+            "count_recount": recounted_result.to_dict(),
+            "fiber_recount": recounted_result.meta.get("fiber_recount"),
             "rewrite_graph": rewrite_graph.to_dict(),
             "azo_ticket": azo_ticket.to_dict(),
             "intent_decision": intent_decision.to_dict(),

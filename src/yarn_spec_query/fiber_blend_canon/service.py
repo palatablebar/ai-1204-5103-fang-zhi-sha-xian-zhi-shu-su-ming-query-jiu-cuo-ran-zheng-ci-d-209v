@@ -35,6 +35,38 @@ class FiberBlendCanonService:
             self._invalid_ratio_total += 1
         return graph
 
+    def derive_fiber_weights(
+        self,
+        graph: BlendRewriteGraph,
+    ) -> tuple[dict[str, float], str]:
+        """Derive normalized fiber weights from the best merged composition for count re-basing.
+
+        Ratio-valid blends contribute their conserved proportions (mode ``"ratio"``); blends with
+        missing/invalid proportions (e.g. three-component blends lacking percentages) degrade to
+        an equal-weight split across the merged fiber codes (mode ``"equal_fallback"``) so the
+        conversion basis still follows the recalled fiber set instead of silently assuming cotton.
+        """
+        best = graph.best_candidate
+        if best is None or not best.components:
+            return {}, "default"
+        if best.ratio_valid:
+            total = sum(component.ratio_pct for component in best.components)
+            if total > 0.0:
+                return (
+                    {
+                        component.canonical_code: component.ratio_pct / total
+                        for component in best.components
+                        if component.ratio_pct > 0.0
+                    },
+                    "ratio",
+                )
+        codes: list[str] = []
+        for component in best.components:
+            if component.canonical_code not in codes:
+                codes.append(component.canonical_code)
+        share = 1.0 / len(codes)
+        return {code: share for code in codes}, "equal_fallback"
+
     def explain_best_formula(self, graph: BlendRewriteGraph) -> dict[str, Any]:
         """Return a structured summary of the top canonical blend hypothesis."""
         best = graph.best_candidate

@@ -261,6 +261,105 @@ class TestEndToEndYarnSpecSystem(unittest.TestCase):
         r3 = self.runtime.process_query(q, force_slot="stable", persist_trace=False)
         self.assertFalse(r3["expansion_cache_hit"])
 
+    def test_fiber_linked_recount_linen_blend_switches_basis_and_preserves_offsets(self) -> None:
+        """Linen blend: Ne conversion basis switches with the merged composition, offsets intact."""
+        query = "亚麻55% 棉45% 21S 色纺 梭织坯布"
+        res = self.runtime.process_query(
+            raw_query=query,
+            tenant_id="hangzhou-linen-weave",
+            reported_fastness=4.1,
+            reference_utc="2026-06-15T08:00:00+00:00",
+            force_slot="stable",
+        )
+        self.assertEqual(res["rewrite_graph"]["best_candidate"]["blend_formula"], "L55/C45")
+        recount = res["fiber_recount"]
+        self.assertEqual(recount["weight_mode"], "ratio")
+        self.assertTrue(recount["basis_switched"])
+        self.assertAlmostEqual(recount["effective_ne_factor"], 0.55 * 1653.5 + 0.45 * 590.5, places=3)
+        # Original parse used the pure-cotton factor; recount re-bases to the linen-weighted one.
+        self.assertAlmostEqual(res["count_parse"]["spans"][0]["single_tex"], 590.5 / 21.0, places=3)
+        self.assertAlmostEqual(
+            res["count_recount"]["spans"][0]["single_tex"],
+            (0.55 * 1653.5 + 0.45 * 590.5) / 21.0,
+            places=3,
+        )
+        # Cross-step completion must not move positions: every span slices back to raw exactly.
+        for span in res["count_recount"]["spans"]:
+            self.assertEqual(query[span["raw_start"] : span["raw_end"]], span["raw_surface"])
+        # Trace persisted the recounted (downstream-authoritative) count evidence with provenance.
+        trace_id = res["trace"]["trace_id"]
+        record = self.runtime.trace_store.get_trace(trace_id)
+        self.assertIsNotNone(record)
+        assert record is not None
+        self.assertIn("fiber_recount", record.count_spans["meta"])
+        self.assertTrue(self.runtime.trace_store.verify_trace(trace_id))
+
+    def test_core_spun_group_total_tex_flows_to_intent_and_trace(self) -> None:
+        """Core-spun `+` segments merge into one total tex that downstream ranking scores by."""
+        query = "16S/1+70D氨纶 硫化黑 弹力牛仔纱"
+        res = self.runtime.process_query(
+            raw_query=query,
+            tenant_id="foshan-denim-mill",
+            reported_fastness=3.0,
+            reference_utc="2026-06-15T08:00:00+00:00",
+            force_slot="stable",
+        )
+        groups = res["count_parse"]["composite_groups"]
+        self.assertEqual(len(groups), 1)
+        expected_total = 590.5 / 16.0 + 70.0 / 9.0
+        self.assertAlmostEqual(groups[0]["total_tex"], expected_total, places=3)
+        self.assertEqual(query[groups[0]["raw_start"] : groups[0]["raw_end"]], groups[0]["raw_surface"])
+        # Downstream intent ranking scores the composite as one total-tex spec.
+        features = res["intent_decision"]["feature_vector"]
+        self.assertEqual(features["has_composite"], 1.0)
+        self.assertAlmostEqual(features["composite_total_tex"], expected_total, places=3)
+        self.assertEqual(res["intent_decision"]["selected_intent"], "COUNT_AND_BLEND_SPEC")
+        # Rewrite presents the composite as one merged count label.
+        self.assertEqual(res["rewrite_graph"]["best_candidate"]["count_labels"], ["16Ne+70D"])
+        # Recount keeps group offsets exact; spandex is not in the Ne basis map, so totals hold.
+        recount_groups = res["count_recount"]["composite_groups"]
+        self.assertAlmostEqual(recount_groups[0]["total_tex"], expected_total, places=3)
+        self.assertEqual(
+            query[recount_groups[0]["raw_start"] : recount_groups[0]["raw_end"]],
+            recount_groups[0]["raw_surface"],
+        )
+
+    def test_recount_cache_invalidated_when_fiber_features_update(self) -> None:
+        """Stale conversions are evicted when fiber features drift (policy digest or vocab payload)."""
+        query = "亚麻55% 棉45% 21S 色纺 梭织坯布"
+        r1 = self.runtime.process_query(query, force_slot="stable", persist_trace=False)
+        r2 = self.runtime.process_query(query, force_slot="stable", persist_trace=False)
+        self.assertFalse(r1["recount_cache_hit"])
+        self.assertTrue(r2["recount_cache_hit"])
+        self.assertAlmostEqual(r1["fiber_recount"]["effective_ne_factor"], 1175.15, places=3)
+
+        # Policy-side fiber feature update (conversion basis change) -> stale recount evicted.
+        new_pol = json.loads(json.dumps(self.runtime.policy_cfg))
+        new_pol["count_conversion"]["fiber_ne_basis"] = {"C": 590.5, "L": 1400.0}
+        self.runtime.count_parser.update_policy(new_pol)
+        self.runtime.vocab_registry.update_policy(new_pol)
+        r3 = self.runtime.process_query(query, force_slot="stable", persist_trace=False)
+        self.assertFalse(r3["recount_cache_hit"])
+        self.assertAlmostEqual(
+            r3["fiber_recount"]["effective_ne_factor"],
+            0.55 * 1400.0 + 0.45 * 590.5,
+            places=3,
+        )
+
+        # Edition-side fiber feature update (vocab payload mutation) -> stale recount evicted.
+        self.runtime.vocab_registry.upsert_vocab_alias(
+            edition_id="ed-2026-05-stable",
+            term_id="v-linen",
+            alias="亚麻",
+            canonical_code="L",
+            canonical_name="亚麻",
+            edit_cost=0.09,
+            category="fiber",
+        )
+        r4 = self.runtime.process_query(query, force_slot="stable", persist_trace=False)
+        self.assertFalse(r4["recount_cache_hit"])
+        self.assertAlmostEqual(r4["fiber_recount"]["effective_ne_factor"], 1035.725, places=3)
+
     def test_http_server_direct_intent_score_and_count_parse_endpoints(self) -> None:
         os.environ["YARN_SPEC_HTTP_QUIET"] = "1"
         server_db = Path(self._tmpdir.name) / "http_direct_wal.db"
